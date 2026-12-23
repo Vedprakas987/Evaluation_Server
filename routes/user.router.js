@@ -5,14 +5,36 @@ const jsw = require("jsonwebtoken")
 const { UserModel } = require("../model/user.model")
 userRouter.use(express.json())
 
-userRouter.post("/register",(req,res)=>{
-    const {email,password,gender,age,city,is_married,name}=req.body
-    bcrypt.hash(password,3,function(err,hash){
-     const new_user = new UserModel({name:name,email:email,password:hash,gender:gender,age:age,city:city,is_married:is_married})
-     new_user.save()
-     res.send({"msg":"new user is added"})
+// REGISTER = create a new user
+userRouter.post("/register", async (req, res) => {
+  try {
+    // 1) Get data sent by the client
+    const { name, email, password, gender, age, city, is_married } = req.body
+
+    // 2) Convert plain password into a secret hash
+    const hashedPassword = await bcrypt.hash(password, 3)
+
+    // 3) Create user with hashed password (not the real password)
+    const newUser = new UserModel({
+      name,
+      email,
+      password: hashedPassword,
+      gender,
+      age,
+      city,
+      is_married,
     })
+
+    // 4) Save user in database
+    await newUser.save()
+
+    // 5) Send success message
+    res.send({ msg: "new user is added" })
+  } catch (error) {
+    res.status(500).send({ msg: "register failed", error: error.message })
+  }
 })
+
 userRouter.post("/login",async(req,res)=>{
     const {email,password} = req.body
     const user = await UserModel.find({email})
